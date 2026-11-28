@@ -1,0 +1,43 @@
+--- a/app/Services/InvestmentService.php
++++ b/app/Services/InvestmentService.php
+@@
+ use App\Models\EquityInvestment;
++use App\Models\InvestmentAgreement;
++use App\Models\InvestmentAgreementSignature;
+@@
+             if (! $round) {
+@@
+             }
++
++            // Require the investor to sign the current, active agreement
++            // for this exact equity round before creating the investment.
++            $agreement = InvestmentAgreement::activeFor('equity_round', (int) $round->id)->first();
++            if (! $agreement) {
++                throw new InvalidArgumentException('There is no active investment agreement for this equity round.');
++            }
++
++            $agreementHash = hash('sha256', $agreement->body);
++            if (! hash_equals((string) $agreement->content_hash, $agreementHash)) {
++                throw new InvalidArgumentException('The active investment agreement failed its integrity check.');
++            }
++
++            $signature = InvestmentAgreementSignature::query()
++                ->where('investment_agreement_id', $agreement->id)
++                ->where('user_id', $user->id)
++                ->first();
++
++            if (! $signature || ! hash_equals((string) $signature->agreement_hash, $agreementHash)) {
++                throw new InvalidArgumentException('Please read and sign the active investment agreement before investing.');
++            }
+@@
+-                    'agreement_id' => null,
++                    'agreement_id' => $agreement->id,
+@@
+             );
++
++            // firstOrCreate may return a pre-existing pending investment
++            // created before agreement signing. Attach the validated agreement.
++            if ($investment->status === 'pending_payment'
++                && (int) $investment->agreement_id !== (int) $agreement->id) {
++                $investment->forceFill(['agreement_id' => $agreement->id])->save();
++            }

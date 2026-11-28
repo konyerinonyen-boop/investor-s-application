@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class InvestmentAgreement extends Model
 {
@@ -17,26 +18,48 @@ class InvestmentAgreement extends Model
         'is_active',
     ];
 
-    protected $casts = [
-        'is_active' => 'boolean',
-        'version' => 'integer',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'version' => 'integer',
+            'is_active' => 'boolean',
+        ];
+    }
 
     public function signatures(): HasMany
     {
         return $this->hasMany(
-            InvestmentAgreementSignature::class
+            InvestmentAgreementSignature::class,
+            'investment_agreement_id'
         );
     }
 
-    public function scopeActiveFor(
-        $query,
-        string $type,
-        int $instrumentId
-    ) {
-        return $query
-            ->where('instrument_type', $type)
-            ->where('instrument_id', $instrumentId)
-            ->where('is_active', true);
+    public function equityRound(): BelongsTo
+    {
+        return $this->belongsTo(
+            EquityRound::class,
+            'instrument_id'
+        );
     }
+
+    public function scopeForEquityRound($query, int $roundId)
+    {
+        return $query
+            ->where('instrument_type', 'equity_round')
+            ->where('instrument_id', $roundId);
+    }
+
+    public function hasSignatures(): bool
+    {
+        return $this->signatures()->exists();
+    }
+
+    public static function activeFor($equityRoundId)
+{
+    return static::query()
+        ->where('equity_round_id', $equityRoundId)
+        ->where('status', 'active')
+        ->latest()
+        ->first();
+}
 }

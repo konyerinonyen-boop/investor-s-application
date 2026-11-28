@@ -1,0 +1,5 @@
+--- a/routes/api.php
++++ b/routes/api.php
+@@
+-use App\Http\Controllers\Api\V1\InvestmentAgreementController;
++use App\Http\Controllers\InvestmentAgreementController;

@@ -1,0 +1,40 @@
+--- a/app/Services/InvestmentPaymentService.php
++++ b/app/Services/InvestmentPaymentService.php
+@@
+ use App\Models\EquityOwnershipTransaction;
++use App\Models\InvestmentAgreement;
++use App\Models\InvestmentAgreementSignature;
+@@
+             if ($lockedInvestment->status !== 'pending_payment') {
+                 throw new InvalidArgumentException('This investment is no longer awaiting payment.');
+             }
++
++            // Re-check at the actual money/ownership commit point. Never rely
++            // only on the earlier investment-creation check.
++            if (! $lockedInvestment->agreement_id) {
++                throw new InvalidArgumentException('This investment has no accepted agreement. Please restart the investment flow.');
++            }
++
++            $agreement = InvestmentAgreement::query()
++                ->whereKey($lockedInvestment->agreement_id)
++                ->where('instrument_type', 'equity_round')
++                ->where('instrument_id', $lockedInvestment->equity_round_id)
++                ->first();
++
++            if (! $agreement) {
++                throw new InvalidArgumentException('The investment agreement linked to this investment could not be found.');
++            }
++
++            $agreementHash = hash('sha256', $agreement->body);
++            if (! hash_equals((string) $agreement->content_hash, $agreementHash)) {
++                throw new InvalidArgumentException('The linked investment agreement failed its integrity check.');
++            }
++
++            $signature = InvestmentAgreementSignature::query()
++                ->where('investment_agreement_id', $agreement->id)
++                ->where('user_id', $lockedInvestment->investor_id)
++                ->first();
++
++            if (! $signature || ! hash_equals((string) $signature->agreement_hash, $agreementHash)) {
++                throw new InvalidArgumentException('The investor has not signed the agreement linked to this investment.');
++            }
