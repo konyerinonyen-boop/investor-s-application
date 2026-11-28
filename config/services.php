@@ -23,6 +23,11 @@ return [
         ],
     ],
 
+    'frontend_email_verification_url' => env(
+    'FRONTEND_EMAIL_VERIFICATION_URL',
+    env('FRONTEND_URL', 'http://localhost:5173') . '/email-verified'
+),
+
     'paystack' => [
         'secret_key' => env('PAYSTACK_SECRET_KEY'),
     ],

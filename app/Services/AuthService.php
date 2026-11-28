@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
 use Jtargosz\ActionOtp\Facades\ActionOtp;
 use Jtargosz\ActionOtp\Support\OtpStatus;
-
+use Illuminate\Support\Facades\Cache;
 class AuthService
 {
     public function __construct(protected UserRepository $userRepository)
@@ -54,32 +54,76 @@ class AuthService
 
         return $user;
     }
-public function forgotPassword(string $email, string $password ): ?string
+
+public function forgotPassword(string $email): ?string
 {
+    $email = strtolower(trim($email));
+
     $user = $this->userRepository->findByEmail($email);
 
     if (! $user) {
         return null;
     }
 
-    $result =ActionOtp::to($email)->for('password-reset')->send(
-    new PasswordResetAction($email, $password),
-    Notification::route('mail', $email)
-);
+    $result = ActionOtp::to($email)
+        ->for('password-reset')
+        ->send(
+            new PasswordResetAction($email),
+            Notification::route('mail', $email)
+        );
 
     return $result->challenge;
 }
-public function verifyPasswordResetOtp(string $email, string $code, string $challenge
-) 
-    {
-       $result = ActionOtp::to($email)->for('password-reset')->withChallenge($challenge)->verify($code);
 
-        return match ($result->status) {
-            OtpStatus::Matched => response()->json(['ok' => true]),
-            OtpStatus::Throttled => response()->json(['message' => $result->message], 429),
-            default => response()->json(['message' => $result->message], 422),
-        };
+public function verifyPasswordResetOtp(
+    string $email,
+    string $code,
+    string $challenge
+) {
+    $email = strtolower(trim($email));
+
+    return ActionOtp::to($email)
+        ->for('password-reset')
+        ->withChallenge($challenge)
+        ->verify($code);
+}
+
+public function resetPassword(
+    string $email,
+    string $resetToken,
+    string $password
+): bool {
+    $email = strtolower(trim($email));
+
+    $cacheKey = 'password-reset-grant:' . hash('sha256', $resetToken);
+
+    $grantEmail = Cache::get($cacheKey);
+
+    if (! $grantEmail || ! hash_equals($grantEmail, $email)) {
+        return false;
     }
+
+    $user = $this->userRepository->findByEmail($email);
+
+    if (! $user) {
+        Cache::forget($cacheKey);
+
+        return false;
+    }
+
+    $user->update([
+        'password' => Hash::make($password),
+    ]);
+
+    // A reset grant can be used only once.
+    Cache::forget($cacheKey);
+
+    // Revoke existing login tokens after a password reset.
+    $user->tokens()->delete();
+
+    return true;
+}
+
 }
 
 // $result = ActionOtp::to('080natty@gmail.com')->for('password-reset')->send(new \App\OtpActions\PasswordResetAction('080natty@gmail.com','080Natty'),Notification::route('mail', '080natty@gmail.com'));

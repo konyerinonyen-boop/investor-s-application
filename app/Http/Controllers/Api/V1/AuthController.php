@@ -73,15 +73,12 @@ class AuthController
 
 public function forgotPassword(Request $request)
 {
-    $request->validate([
+    $data = $request->validate([
         'email' => ['required', 'email'],
-        'new_password' => ['required', 'string'],
     ]);
 
     try {
-        $challenge = $this->authService->forgotPassword(
-            $request->email, $request->new_password
-        );
+        $challenge = $this->authService->forgotPassword($data['email']);
 
         return response()->json([
             'success' => true,
@@ -91,15 +88,18 @@ public function forgotPassword(Request $request)
             ],
         ]);
     } catch (\Throwable $e) {
+        report($e);
+
         return response()->json([
             'success' => false,
-            'message' => $e->getMessage(),
+            'message' => 'Unable to process the password reset request.',
         ], 500);
     }
 }
+
 public function verifyPasswordResetOtp(Request $request)
 {
-    $request->validate([
+    $data = $request->validate([
         'email' => ['required', 'email'],
         'code' => ['required', 'string'],
         'challenge' => ['required', 'string'],
@@ -107,25 +107,75 @@ public function verifyPasswordResetOtp(Request $request)
 
     try {
         $result = $this->authService->verifyPasswordResetOtp(
-            $request->email,
-            $request->code,
-            $request->challenge,
+            $data['email'],
+            $data['code'],
+            $data['challenge']
         );
+
+        if (! $result->ok()) {
+            $statusCode = $result->status === \Jtargosz\ActionOtp\Support\OtpStatus::Throttled
+                ? 429
+                : 422;
+
+            return response()->json([
+                'success' => false,
+                'message' => $result->message,
+            ], $statusCode);
+        }
 
         return response()->json([
             'success' => true,
-            'message' => 'Password reset successfully.',
+            'message' => 'OTP verified. You can now reset your password.',
             'data' => [
-                'result' => $result,
+                'reset_token' => $result->payload,
+                'expires_in' => 600,
             ],
         ]);
-
     } catch (\Throwable $e) {
+        report($e);
+
         return response()->json([
             'success' => false,
-            'message' => $e->getMessage(),
+            'message' => 'Unable to verify the password reset code.',
         ], 422);
     }
 }
+
+public function resetPassword(Request $request)
+{
+    $data = $request->validate([
+        'email' => ['required', 'email'],
+        'reset_token' => ['required', 'string'],
+        'password' => ['required', 'string', 'min:8', 'confirmed'],
+    ]);
+
+    try {
+        $reset = $this->authService->resetPassword(
+            $data['email'],
+            $data['reset_token'],
+            $data['password']
+        );
+
+        if (! $reset) {
+            return response()->json([
+                'success' => false,
+                'message' => 'The reset token is invalid or has expired.',
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Your password has been reset successfully. Please sign in again.',
+        ]);
+    } catch (\Throwable $e) {
+        report($e);
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Unable to reset the password.',
+        ], 500);
+    }
+}
+
 
 }

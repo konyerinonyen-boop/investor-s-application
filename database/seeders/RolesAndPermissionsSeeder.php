@@ -18,6 +18,19 @@ class RolesAndPermissionsSeeder extends Seeder
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $permissions = FilamentShield::getEntitiesPermissions() ?? [];
 
+        $dividendPermissions = [
+            'declare dividends',
+            'calculate dividend allocations',
+            'approve dividends',
+            'pay dividends',
+        ];
+
+        $permissions = array_values(array_unique([
+            ...$permissions,
+            ...$dividendPermissions,
+        ]));
+
+
         foreach ($permissions as $permission) {
             Permission::findOrCreate($permission, 'web');
         }

@@ -4,75 +4,62 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class VerifyEmailController extends Controller
 {
     /**
-     * Verify the user's email address.
+     * Verify the user's email address and redirect
+     * the browser to the frontend.
      */
     public function __invoke(
-        Request $request,$id,string $hash): JsonResponse {
+        Request $request,
+        $id,
+        string $hash
+    ): RedirectResponse {
         $user = User::find($id);
 
-        if (!$user) {
-            return response()->json([
-                'success' => false,
-                'message' => 'User not found.',
-                'error_code' => 'USER_NOT_FOUND',
-            ], 404);
+        if (! $user) {
+            return $this->redirectToFrontend('user_not_found');
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Verify Email Hash
-        |--------------------------------------------------------------------------
-        */
-
-        if (
-            !hash_equals(
-                sha1($user->getEmailForVerification()),
-                $hash
-            )
-        ) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Invalid email verification link.',
-                'error_code' => 'INVALID_VERIFICATION_LINK',
-            ], 403);
+        // Confirm the hash belongs to this user's email.
+        if (! hash_equals(
+            sha1($user->getEmailForVerification()),
+            $hash
+        )) {
+            return $this->redirectToFrontend('invalid_link');
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Already Verified
-        |--------------------------------------------------------------------------
-        */
-
-        if ($user->hasVerifiedEmail()) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Your email address is already verified.',
-                'data' => [
-                    'email_verified' => true,
-                ],
-            ]);
+        // If already verified, do not verify again.
+        if (! $user->hasVerifiedEmail()) {
+            $user->markEmailAsVerified();
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Mark Email As Verified
-        |--------------------------------------------------------------------------
-        */
+        return $this->redirectToFrontend('success');
+    }
 
-        $user->markEmailAsVerified();
+    /**
+     * Redirect the browser to the frontend verification page.
+     */
+    private function redirectToFrontend(
+        string $status
+    ): RedirectResponse {
+        $destination = config(
+            'services.frontend_email_verification_url'
+        );
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Your email address has been verified successfully.',
-            'data' => [
-                'email_verified' => true,
-            ],
-        ]);
+        $separator = str_contains($destination, '?')
+            ? '&'
+            : '?';
+
+        return redirect()->away(
+            $destination
+            . $separator
+            . http_build_query([
+                'status' => $status,
+            ])
+        );
     }
 }

@@ -61,11 +61,16 @@ Route::prefix('v1')
         ->name('verification.send');
 
     Route::post('/login', [AuthController::class, 'login'])->name('login');
+    
+// Password reset routes
     Route::post('/password/forgot', [AuthController::class, 'forgotPassword'])
         ->middleware('throttle:5,1');
-
     Route::post('/password/verify-otp', [AuthController::class, 'verifyPasswordResetOtp'])
         ->middleware('throttle:10,1');
+        Route::post('/password/reset', [AuthController::class, 'resetPassword'])
+    ->middleware('throttle:5,1');
+
+
     Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 
     Route::middleware(['auth:sanctum', 'verified'])->group(function () {
