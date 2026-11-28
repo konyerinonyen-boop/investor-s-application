@@ -21,3 +21,16 @@ Route::get('/auth/google/callback', [
     GoogleAuthController::class,
     'handleGoogleCallback',
 ])->middleware('throttle:20,1')->name('google.callback');
+
+
+if (app()->environment('local')) {
+    Route::get(
+        '/investment-agreement-test/{roundId}',
+        function (int $roundId) {
+            return view(
+                'investment-agreements.test',
+                ['roundId' => $roundId]
+            );
+        }
+    )->name('investment-agreement.test');
+}

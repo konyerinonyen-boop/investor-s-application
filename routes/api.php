@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\EquityMarketplaceController;
+use App\Http\Controllers\Api\V1\InvestmentAgreementController;
 use App\Http\Controllers\Api\V1\InvestmentController;
 use App\Http\Controllers\Api\V1\KycController;
 use App\Http\Controllers\Api\V1\OpportunityController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Middleware\LogApiActivity;
 use Illuminate\Support\Facades\Route;
+
 
 
 Route::prefix('v1')
@@ -119,6 +121,24 @@ Route::prefix('v1')
             EquityMarketplaceController::class,
             'purchase',
         ]);
+
+
+Route::middleware([
+    'auth:sanctum',
+    'verified',
+    'throttle:10,1',
+])->withoutMiddleware('api.key')->group(function () {
+    Route::get(
+        '/investment-agreements/equity-round/{roundId}',
+        [InvestmentAgreementController::class, 'showEquityRound']
+    );
+
+    Route::post(
+        '/investment-agreements/sign',
+        [InvestmentAgreementController::class, 'sign']
+    );
+});
+
     });
         Route::post('webhook/{provider}', [
             PaymentController::class,
