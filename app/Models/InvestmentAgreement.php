@@ -54,11 +54,14 @@ class InvestmentAgreement extends Model
         return $this->signatures()->exists();
     }
 
-    public static function activeFor($equityRoundId)
-{
+public static function activeFor(
+    string $instrumentType,
+    int $instrumentId
+): ?self {
     return static::query()
-        ->where('equity_round_id', $equityRoundId)
-        ->where('status', 'active')
+        ->where('instrument_type', $instrumentType)
+        ->where('instrument_id', $instrumentId)
+        ->where('is_active', true)
         ->latest()
         ->first();
 }

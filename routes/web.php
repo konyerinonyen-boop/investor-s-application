@@ -1,8 +1,10 @@
 
 <?php
 
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\PrintSignedAgreementController;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use Illuminate\Support\Facades\Route;
+
 
 Route::get('/', function () {
     return view('welcome');
@@ -34,3 +36,10 @@ if (app()->environment('local')) {
         }
     )->name('investment-agreement.test');
 }
+
+Route::get(
+    '/admin/signed-agreements/{signature}/print',
+    PrintSignedAgreementController::class
+)
+    ->middleware('auth')
+    ->name('admin.signed-agreements.print');

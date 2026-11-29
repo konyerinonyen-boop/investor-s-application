@@ -3,17 +3,21 @@
 namespace App\Filament\Resources\Documents\Pages;
 
 use App\Filament\Resources\Documents\DocumentResource;
-use Filament\Actions\CreateAction;
-use Filament\Resources\Pages\ManageRecords;
+use Filament\Resources\Pages\ListRecords;
 
-class ManageDocuments extends ManageRecords
+class ManageDocuments extends ListRecords
 {
     protected static string $resource = DocumentResource::class;
 
+    protected static ?string $title = 'Signed Agreements';
+
+    public function getSubheading(): ?string
+    {
+        return 'A secure register of investor agreements, signatures and signing records.';
+    }
+
     protected function getHeaderActions(): array
     {
-        return [
-            CreateAction::make(),
-        ];
+        return [];
     }
 }

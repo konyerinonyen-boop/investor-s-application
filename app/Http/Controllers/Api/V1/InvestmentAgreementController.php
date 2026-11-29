@@ -16,7 +16,7 @@ class InvestmentAgreementController extends Controller
 {
     public function showEquityRound(Request $request, int $roundId)
     {
-        $agreement = InvestmentAgreement::activeFor('equity_round', $roundId)->first();
+        $agreement = InvestmentAgreement::activeFor('equity_round', $roundId);
 
         if (! $agreement) {
             return response()->json([
