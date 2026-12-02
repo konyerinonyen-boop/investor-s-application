@@ -24,7 +24,7 @@ class PortfolioService
                 ->with('offer.product')
                 ->get(),
 
-            'notifications' => $user->notifications()
+           'notifications' => $user->notifications()
                 ->latest()
                 ->get(),
         ];

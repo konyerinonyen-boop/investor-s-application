@@ -2,17 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\Document;
-use App\Models\EquityHolding;
-use App\Models\EquityInvestment;
-use App\Models\EquityListing;
-use App\Models\EquityMarketplaceTrade;
-use App\Models\EquityOwnershipTransaction;
-use App\Models\KycProfile;
-use App\Models\Loan;
-use App\Models\Payment;
-use App\Models\Wallet;
-use App\Models\WalletTransaction;
 use App\Notifications\VerifyEmailNotification;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
@@ -25,7 +14,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -55,12 +43,12 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
 
     public function getFilamentName(): string
     {
-        return trim($this->first_name.' '.$this->last_name);
+        return trim($this->first_name . ' ' . $this->last_name);
     }
 
     public function getFullNameAttribute(): string
     {
-        return trim($this->first_name.' '.$this->last_name);
+        return trim($this->first_name . ' ' . $this->last_name);
     }
 
     public function sendEmailVerificationNotification(): void
@@ -81,42 +69,43 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
         return $this->can('access admin panel');
     }
 
-    public function kycProfile()
+    public function kycProfile(): HasOne
     {
         return $this->hasOne(KycProfile::class);
     }
 
-    public function documents()
+    public function documents(): HasMany
     {
         return $this->hasMany(Document::class);
     }
 
-    public function investments()
+    public function investments(): HasMany
     {
         return $this->hasMany(EquityInvestment::class, 'investor_id');
     }
 
-    public function loans()
+    public function loans(): HasMany
     {
         return $this->hasMany(Loan::class, 'investor_id');
     }
 
-    public function payments()
+    public function payments(): HasMany
     {
-        return $this->hasMany(Payment::class, '');
+        return $this->hasMany(Payment::class, 'user_id');
     }
 
-    public function notifications()
-    {
-        return $this->hasMany(Notification::class);
-    }
+    /*
+     * Do not define a custom notifications() relationship here.
+     * Laravel's Notifiable trait provides it automatically.
+     * It uses notifiable_type and notifiable_id.
+     */
 
     public function wallet(): HasOne
     {
         return $this->hasOne(Wallet::class);
     }
 
-    public function walletTransactions()
+    public function walletTransactions(): HasMany
     {
         return $this->hasManyThrough(
             WalletTransaction::class,
