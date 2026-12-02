@@ -2,6 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Document;
+use App\Models\EquityHolding;
+use App\Models\EquityInvestment;
+use App\Models\EquityListing;
+use App\Models\EquityMarketplaceTrade;
+use App\Models\EquityOwnershipTransaction;
+use App\Models\KycProfile;
+use App\Models\Loan;
+use App\Models\Payment;
+use App\Models\Wallet;
+use App\Models\WalletTransaction;
 use App\Notifications\VerifyEmailNotification;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
