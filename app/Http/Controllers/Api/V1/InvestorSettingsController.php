@@ -25,7 +25,11 @@ class InvestorSettingsController
                     'phone' => $user->phone,
                     'country' => $user->country,
                     'account_type' => $user->account_type,
-                    'avatar' => $user->avatar,
+                   'avatar' => $user->avatar
+                    ? (filter_var($user->avatar, FILTER_VALIDATE_URL)
+                        ? $user->avatar
+                        : Storage::disk('public')->url($user->avatar))
+                    : null,
                 ],
                 'security' => [
                     'email_verified' => $user->hasVerifiedEmail(),

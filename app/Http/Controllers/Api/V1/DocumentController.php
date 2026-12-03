@@ -8,12 +8,16 @@ use Illuminate\Support\Facades\Storage;
 
 class DocumentController
 {
-    public function index(Request $request)
+   public function index(Request $request)
     {
         $documents = $request->user()
             ->documents()
             ->latest()
-            ->paginate(min((int) $request->integer('per_page', 15), 100));
+            ->paginate(min(max((int) $request->integer('per_page', 15), 1), 100));
+
+        $documents->getCollection()->transform(
+            fn (Document $document) => $this->formatDocument($document)
+        );
 
         return response()->json([
             'success' => true,

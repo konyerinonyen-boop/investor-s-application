@@ -15,7 +15,7 @@ class RepaymentScheduleController
             });
 
         if ($request->filled('status')) {
-            $query->where('status', $request->string('status'));
+          $query->where('status', $request->input('status'));
         }
 
         if ($request->filled('loan_id')) {
