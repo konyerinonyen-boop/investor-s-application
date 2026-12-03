@@ -1,13 +1,16 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\EquityMarketplaceController;
-use App\Http\Controllers\Api\V1\InvestmentController;
 use App\Http\Controllers\Api\V1\InvestmentAgreementController;
+use App\Http\Controllers\Api\V1\InvestmentController;
+use App\Http\Controllers\Api\V1\InvestorSettingsController;
 use App\Http\Controllers\Api\V1\KycController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OpportunityController;
 use App\Http\Controllers\Api\V1\PortfolioController;
+use App\Http\Controllers\Api\V1\RepaymentScheduleController;
 use App\Http\Controllers\Api\V1\SumsubWebhookController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\ResendVerificationEmailController;
@@ -15,6 +18,9 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Middleware\LogApiActivity;
 use Illuminate\Support\Facades\Route;
+
+
+
 
 Route::prefix('v1')
     ->middleware([LogApiActivity::class, 'api.key'])
@@ -96,6 +102,24 @@ Route::prefix('v1')
                         [InvestmentAgreementController::class, 'sign']
                     );
                 });
+
+                                // Investor documents
+                Route::get('/documents', [DocumentController::class, 'index']);
+                Route::post('/documents', [DocumentController::class, 'store']);
+                Route::get('/documents/{documentId}', [DocumentController::class, 'show']);
+                Route::get('/documents/{documentId}/download', [DocumentController::class, 'download']);
+
+                // Loan repayment schedules
+                Route::get('/repayment-schedules', [RepaymentScheduleController::class, 'index']);
+                Route::get('/repayment-schedules/{scheduleId}', [RepaymentScheduleController::class, 'show']);
+                Route::get('/loans/{loanId}/repayment-schedules', [RepaymentScheduleController::class, 'loanSchedules']);
+
+                // Investor settings
+                Route::get('/settings', [InvestorSettingsController::class, 'show']);
+                Route::patch('/profile', [InvestorSettingsController::class, 'updateProfile']);
+                Route::post('/profile/avatar', [InvestorSettingsController::class, 'uploadAvatar']);
+                Route::delete('/profile/avatar', [InvestorSettingsController::class, 'deleteAvatar']);
+                Route::patch('/password/change', [InvestorSettingsController::class, 'changePassword']);
         });
 
         Route::post('webhook/{provider}', [PaymentController::class, 'webhook'])
