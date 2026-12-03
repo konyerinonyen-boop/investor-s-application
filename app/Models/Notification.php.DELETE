@@ -1,0 +1,2 @@
+Delete app/Models/Notification.php after applying the AppServiceProvider change.
+The native model is Illuminate\Notifications\DatabaseNotification.

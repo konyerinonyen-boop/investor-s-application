@@ -20,7 +20,14 @@ return Application::configure(basePath: dirname(__DIR__))
             'kyc_verified' => PreventVerifiedKyc::class,
             'api.key' => EnsureFrontendApiKey::class,
         ]);
+
+        $middleware->redirectGuestsTo(
+            fn (Request $request) => $request->expectsJson()
+                ? null
+                : 'https://investors.fadawebs.com/login'
+        );
     })
+    
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),

@@ -1,14 +1,18 @@
-
 <?php
 
 use App\Http\Controllers\Admin\PrintSignedAgreementController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\support\Facades\Request;
 
+Route::get('/email/verify', function (Request $request) {
+    if (! $request->user()) {
+        return redirect('https://investors.fadawebs.com/login');
+    }
 
-Route::get('/', function () {
-    return view('welcome');
-});
+    return redirect('https://investors.fadawebs.com/email/verify');
+})->middleware('auth')->name('verification.notice');
+
 
 Route::view('/kyc', 'kyc.index')->name('kyc.page');
 

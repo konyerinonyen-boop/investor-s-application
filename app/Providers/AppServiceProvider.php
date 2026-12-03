@@ -11,7 +11,6 @@ use App\Models\EquityRound;
 use App\Models\KycProfile;
 use App\Models\Loan;
 use App\Models\LoanOffer;
-use App\Models\Notification;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\RepaymentSchedule;
@@ -45,7 +44,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Schema::defaultStringLength(191);
-        // Automatically create a wallet whenever a user is created.
+
         User::observe(UserObserver::class);
 
         FilamentShield::buildPermissionKeyUsing(
@@ -87,7 +86,6 @@ class AppServiceProvider extends ServiceProvider
             Document::class,
             Payment::class,
             RepaymentSchedule::class,
-            Notification::class,
             Role::class,
             Permission::class,
         ] as $model) {
@@ -124,7 +122,10 @@ class AppServiceProvider extends ServiceProvider
                 'action' => 'auth.failed',
                 'model' => User::class,
                 'record_id' => $event->user?->getAuthIdentifier(),
-                'new_values' => ['ip_address' => request()->ip(), 'guard' => $event->guard],
+                'new_values' => [
+                    'ip_address' => request()->ip(),
+                    'guard' => $event->guard,
+                ],
                 'message' => 'Failed sign-in attempt.',
             ]);
         });
